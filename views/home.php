@@ -1,55 +1,63 @@
-<?php /** @var array $all @var string $q @var string $error @var string $base */ ?>
-<main class="wrap">
+<?php /** @var array $all @var string $error @var string $base */ ?>
+<main class="page">
   <section class="hero">
-    <h1>Look up any Minecraft player</h1>
-    <p>Search a name to see the skin, badges, friends and recent activity.</p>
-  </section>
-
-  <?php if ($error !== ''): ?><p class="alert err"><?= e($error) ?></p><?php endif; ?>
-
-  <section class="card">
-    <h2><?= $q !== '' ? 'Results for "' . e($q) . '"' : 'Players' ?></h2>
-    <?php if (!$all): ?>
-      <p class="muted">No player found. Try another name, or create the account below.</p>
-    <?php else: ?>
-      <div class="player-list">
-        <?php foreach ($all as $key => $a): ?>
-          <a class="player-row" href="<?= e($base) ?>/u/<?= e(rawurlencode((string)$a['name'])) ?>">
-            <span class="avatar"><?= e(strtoupper(substr((string)$a['name'], 0, 1))) ?></span>
-            <span>
-              <?= e((string)$a['name']) ?>
-              <small><?= e((string)($a['role'] ?? 'PLAYER')) ?><?= !empty($a['country']) ? ' - ' . e((string)$a['country']) : '' ?></small>
-            </span>
-          </a>
-        <?php endforeach; ?>
-      </div>
-    <?php endif; ?>
-  </section>
-
-  <section class="card" id="create">
-    <h2>Create an account</h2>
-    <form class="form" method="post" action="<?= e($base) ?>/create">
-      <label>Player name
-        <input name="name" required minlength="3" maxlength="16" pattern="[A-Za-z0-9_]{3,16}" placeholder="serpuline" autocomplete="off">
-      </label>
-      <label>Role
-        <select name="role">
-          <option value="PLAYER">PLAYER</option>
-          <option value="PERFORMER">PERFORMER</option>
-          <option value="BUILDER">BUILDER</option>
-          <option value="CREATOR">CREATOR</option>
-        </select>
-      </label>
-      <label>Country
-        <input name="country" maxlength="60" placeholder="Seychelles">
-      </label>
-      <label>SoundCloud link
-        <input name="soundcloud" type="url" placeholder="https://soundcloud.com/...">
-      </label>
-      <label>Instagram link
-        <input name="instagram" type="url" placeholder="https://instagram.com/...">
-      </label>
-      <button class="btn" type="submit">Create account</button>
+    <h1>Minecraft names and skins</h1>
+    <p>Search a player name to see the skin, UUID, name history, friends and activity.</p>
+    <form action="<?= e($base) ?>/search" method="get" role="search">
+      <input type="search" name="q" placeholder="Enter a player name..." maxlength="16" aria-label="Player name">
+      <button type="submit">Search</button>
     </form>
   </section>
+
+  <?php if ($error !== ''): ?><p class="alert"><?= e($error) ?></p><?php endif; ?>
+
+  <div class="grid2">
+    <section class="panel">
+      <div class="panel-head">Players</div>
+      <?php if (!$all): ?>
+        <div class="panel-body"><p class="hint">No players yet. Create the first account.</p></div>
+      <?php else: ?>
+        <table class="table">
+          <thead><tr><th>Name</th><th>Role</th><th>Country</th><th>Joined</th></tr></thead>
+          <tbody>
+          <?php foreach ($all as $a): ?>
+            <tr>
+              <td><a href="<?= e($base) ?>/u/<?= e(rawurlencode((string)$a['name'])) ?>"><?= e((string)$a['name']) ?></a></td>
+              <td><?= e((string)($a['role'] ?? 'PLAYER')) ?></td>
+              <td><?= e((string)($a['country'] ?? '')) ?></td>
+              <td><?= e(date('M j, Y', strtotime((string)($a['joined'] ?? 'now')) ?: time())) ?></td>
+            </tr>
+          <?php endforeach; ?>
+          </tbody>
+        </table>
+      <?php endif; ?>
+    </section>
+
+    <section class="panel" id="create">
+      <div class="panel-head">Create an account</div>
+      <form class="form" method="post" action="<?= e($base) ?>/create">
+        <label>Player name
+          <input name="name" required minlength="3" maxlength="16" pattern="[A-Za-z0-9_]{3,16}" placeholder="serpuline" autocomplete="off">
+        </label>
+        <label>Role
+          <select name="role">
+            <option value="PLAYER">PLAYER</option>
+            <option value="PERFORMER">PERFORMER</option>
+            <option value="BUILDER">BUILDER</option>
+            <option value="CREATOR">CREATOR</option>
+          </select>
+        </label>
+        <label>Country
+          <input name="country" maxlength="60" placeholder="Seychelles">
+        </label>
+        <label>SoundCloud link
+          <input name="soundcloud" type="url" placeholder="https://soundcloud.com/...">
+        </label>
+        <label>Instagram link
+          <input name="instagram" type="url" placeholder="https://instagram.com/...">
+        </label>
+        <button class="btn" type="submit">Create account</button>
+      </form>
+    </section>
+  </div>
 </main>
