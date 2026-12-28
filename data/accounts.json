@@ -1,0 +1,59 @@
+{
+    "serpuline": {
+        "name": "serpuline",
+        "role": "PERFORMER",
+        "joined": "2026-12-28",
+        "country": "Seychelles",
+        "socials": {
+            "SoundCloud": "https://soundcloud.com/serpuline",
+            "Instagram": "https://instagram.com/s_e_r_p_u_l_i_n_e"
+        },
+        "badges": [],
+        "friends": ["luhhhaaaa", "zigimo", "gudlistener", "kreaysonixz", "noraware", "kisses", "ben", "xxmetal", "christine02007211", "afru", "095", "awful"],
+        "saw": [
+            "Saw exset for 10 min - where is awfultop - Dec 28, 2026",
+            "Saw username for 2 min - Dec 28, 2026",
+            "Saw lain x chalk x senaah x cray for 1 min - on the Game - Dec 28, 2026",
+            "Saw fashionist for 1 min - discord.gg/yasutsu - Dec 28, 2026",
+            "Saw Jah state - Tash for 1 min - Jah state - Aizeks - Dec 28, 2026"
+        ],
+        "performed": [
+            "serpuline for 2 hr 56 min - NOTIF LAB !!!!!! WE LABBIN NOTIFS - Dec 28, 2026",
+            "serpuline for 1 hr 12 min - Dec 28, 2026",
+            "serpuline for 46 min - serp making @mentions notif sound LIVE 100% TRUE - Dec 28, 2026"
+        ]
+    },
+    "ben": {
+        "name": "ben",
+        "role": "PLAYER",
+        "joined": "2026-12-20",
+        "country": "",
+        "socials": {},
+        "badges": [],
+        "friends": ["serpuline"],
+        "saw": [],
+        "performed": []
+    },
+    "awful": {
+        "name": "awful",
+        "role": "BUILDER",
+        "joined": "2026-12-10",
+        "country": "",
+        "socials": {},
+        "badges": [],
+        "friends": ["serpuline"],
+        "saw": [],
+        "performed": []
+    },
+    "exset": {
+        "name": "exset",
+        "role": "PLAYER",
+        "joined": "2026-12-05",
+        "country": "",
+        "socials": {},
+        "badges": [],
+        "friends": ["serpuline"],
+        "saw": [],
+        "performed": []
+    }
+}
