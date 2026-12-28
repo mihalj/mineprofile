@@ -4,12 +4,18 @@
         "role": "PERFORMER",
         "joined": "2026-12-28",
         "country": "Seychelles",
+        "views": 128,
         "socials": {
             "SoundCloud": "https://soundcloud.com/serpuline",
             "Instagram": "https://instagram.com/s_e_r_p_u_l_i_n_e"
         },
         "badges": [],
         "friends": ["luhhhaaaa", "zigimo", "gudlistener", "kreaysonixz", "noraware", "kisses", "ben", "xxmetal", "christine02007211", "afru", "095", "awful"],
+        "names": [
+            {"name": "serpuline", "at": "2026-12-28"},
+            {"name": "serpu", "at": "2026-10-11"},
+            {"name": "thankful", "at": "2026-06-02"}
+        ],
         "saw": [
             "Saw exset for 10 min - where is awfultop - Dec 28, 2026",
             "Saw username for 2 min - Dec 28, 2026",
@@ -28,9 +34,14 @@
         "role": "PLAYER",
         "joined": "2026-12-20",
         "country": "",
+        "views": 12,
         "socials": {},
         "badges": [],
         "friends": ["serpuline"],
+        "names": [
+            {"name": "ben", "at": "2026-12-20"},
+            {"name": "benny", "at": "2026-09-01"}
+        ],
         "saw": [],
         "performed": []
     },
@@ -39,9 +50,13 @@
         "role": "BUILDER",
         "joined": "2026-12-10",
         "country": "",
+        "views": 4,
         "socials": {},
         "badges": [],
         "friends": ["serpuline"],
+        "names": [
+            {"name": "awful", "at": "2026-12-10"}
+        ],
         "saw": [],
         "performed": []
     },
@@ -50,9 +65,14 @@
         "role": "PLAYER",
         "joined": "2026-12-05",
         "country": "",
+        "views": 22,
         "socials": {},
         "badges": [],
         "friends": ["serpuline"],
+        "names": [
+            {"name": "exset", "at": "2026-12-05"},
+            {"name": "ex", "at": "2026-08-19"}
+        ],
         "saw": [],
         "performed": []
     }
