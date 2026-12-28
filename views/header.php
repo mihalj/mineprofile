@@ -10,8 +10,8 @@
 <body>
 <header class="topbar">
   <div class="wrap bar">
-    <a class="brand" href="<?= e($base) ?>/u/../">Mine<span>Profile</span></a>
-    <form class="search" action="<?= e($base) ?>/?" method="get" role="search">
+    <a class="brand" href="<?= e($base) ?>/" >Mine<span>Profile</span></a>
+    <form class="search" action="<?= e($base) ?>/" method="get" role="search">
       <input type="search" name="q" placeholder="Find a player..." value="<?= e((string)($_GET['q'] ?? '')) ?>" maxlength="16" aria-label="Find a player">
       <button type="submit">Search</button>
     </form>
