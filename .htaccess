@@ -1,0 +1,9 @@
+Options -Indexes
+RewriteEngine On
+
+# Never serve the account data file.
+RewriteRule ^data/accounts\.json$ - [F,L]
+
+# Send everything that is not a real file to index.php.
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteRule ^ index.php [L,QSA]
