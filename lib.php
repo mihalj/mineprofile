@@ -10,6 +10,16 @@ function e(?string $s): string
     return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8');
 }
 
+/** Relative URL for a route, e.g. u('u', ['name' => 'serpuline']). */
+function u(string $route = '', array $params = []): string
+{
+    $query = $params;
+    if ($route !== '') {
+        $query = ['p' => $route] + $params;
+    }
+    return 'index.php' . ($query ? '?' . http_build_query($query) : '');
+}
+
 function valid_name(string $name): bool
 {
     return (bool)preg_match('/^[A-Za-z0-9_]{3,16}$/', $name);
@@ -46,14 +56,14 @@ function find_account(string $name): ?array
     return isset($all[$key]) && is_array($all[$key]) ? $all[$key] : null;
 }
 
+/** Relative URL of the uploaded skin, or '' when there is none. */
 function skin_url(string $name): string
 {
     $file = SKIN_DIR . '/' . account_key($name) . '.png';
     if (!is_file($file)) {
         return '';
     }
-    $base = $GLOBALS['base'] ?? '';
-    return $base . '/data/skins/' . rawurlencode(account_key($name)) . '.png?v=' . filemtime($file);
+    return 'data/skins/' . rawurlencode(account_key($name)) . '.png?v=' . filemtime($file);
 }
 
 function json_out(array $payload, int $code = 200): void

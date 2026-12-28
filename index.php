@@ -2,19 +2,10 @@
 declare(strict_types=1);
 
 require __DIR__ . '/lib.php';
-
-// URL path of the project folder: '' at the web root, '/sub' in a subfolder.
-$docRoot = realpath((string)($_SERVER['DOCUMENT_ROOT'] ?? ''));
-$here = realpath(__DIR__);
-$base = '';
-if ($docRoot && $here && strpos($here, $docRoot) === 0) {
-    $base = rtrim(str_replace('\\', '/', substr($here, strlen($docRoot))), '/');
-}
-$GLOBALS['base'] = $base;
+require __DIR__ . '/mojang.php';
 
 function page_home(): void
 {
-    $base = $GLOBALS['base'];
     $all = accounts();
     uasort($all, static fn(array $a, array $b): int => strcasecmp((string)$a['name'], (string)$b['name']));
     $error = trim((string)($_GET['err'] ?? ''));
@@ -26,10 +17,9 @@ function page_home(): void
 
 function page_search(): void
 {
-    $base = $GLOBALS['base'];
     $q = trim((string)($_GET['q'] ?? ''));
     if ($q !== '' && valid_name($q) && find_account($q)) {
-        header('Location: ' . $base . '/u/' . rawurlencode($q));
+        header('Location: ' . u('u', ['name' => $q]));
         exit;
     }
     $results = [];
@@ -37,6 +27,13 @@ function page_search(): void
         foreach (accounts() as $key => $a) {
             if (stripos((string)$a['name'], $q) !== false) {
                 $results[$key] = $a;
+            }
+        }
+        if (!$results && valid_name($q)) {
+            $m = mojang_lookup($q);
+            if ($m) {
+                header('Location: ' . u('u', ['name' => $m['name']]));
+                exit;
             }
         }
     }
@@ -48,15 +45,35 @@ function page_search(): void
 
 function page_profile(string $raw): void
 {
-    $base = $GLOBALS['base'];
     $name = account_key($raw);
     $acc = find_account($name);
-    if (!$acc) {
+    $mojang = valid_name($raw) ? mojang_lookup($raw) : null;
+    if (!$acc && !$mojang) {
         http_response_code(404);
         page_not_found($raw);
         return;
     }
+    if (!$acc) {
+        $acc = default_account((string)$mojang['name']);
+        $acc['joined'] = '';
+        $acc['names'] = [['name' => (string)$mojang['name'], 'at' => '']];
+    }
+    if ($mojang) {
+        $acc['name'] = (string)$mojang['name'];
+    }
+    $name = account_key((string)$acc['name']);
+    $uuid = ($mojang && !empty($mojang['id'])) ? format_uuid((string)$mojang['id']) : uuid_for($name);
+
     $skin = skin_url($name);
+    $skinSource = $skin !== '' ? 'uploaded' : '';
+    if ($skin === '' && $mojang) {
+        $tex = mojang_textures($uuid);
+        if ($tex['skin'] !== '') {
+            $skin = $tex['skin'];
+            $skinSource = 'mojang';
+        }
+    }
+
     $title = $acc['name'] . ' | Minecraft Profile | MineMC';
     include __DIR__ . '/views/header.php';
     include __DIR__ . '/views/profile.php';
@@ -65,7 +82,6 @@ function page_profile(string $raw): void
 
 function page_not_found(string $missing = ''): void
 {
-    $base = $GLOBALS['base'];
     $title = 'Not found - MineMC';
     include __DIR__ . '/views/header.php';
     include __DIR__ . '/views/404.php';
@@ -74,15 +90,14 @@ function page_not_found(string $missing = ''): void
 
 function handle_create_account(): void
 {
-    $base = $GLOBALS['base'];
     $name = trim((string)($_POST['name'] ?? ''));
     if (!valid_name($name)) {
-        header('Location: ' . $base . '/?err=' . rawurlencode('Name must be 3 to 16 letters, numbers or _ .'));
+        header('Location: ' . u('', ['err' => 'Name must be 3 to 16 letters, numbers or _ .']) . '#create');
         exit;
     }
     $key = account_key($name);
     if (find_account($key)) {
-        header('Location: ' . $base . '/?err=' . rawurlencode('That name is already taken.'));
+        header('Location: ' . u('', ['err' => 'That name is already taken.']) . '#create');
         exit;
     }
     $roles = ['PLAYER', 'PERFORMER', 'BUILDER', 'CREATOR'];
@@ -107,15 +122,15 @@ function handle_create_account(): void
     $all[$key] = $account;
     save_accounts($all);
 
-    header('Location: ' . $base . '/u/' . rawurlencode($name));
+    header('Location: ' . u('u', ['name' => $name]));
     exit;
 }
 
 function handle_skin_upload(): void
 {
     $name = account_key(trim((string)($_POST['name'] ?? '')));
-    if (!find_account($name)) {
-        json_out(['ok' => false, 'error' => 'Account not found.'], 404);
+    if (!valid_name($name)) {
+        json_out(['ok' => false, 'error' => 'Bad player name.'], 400);
     }
     $file = $_FILES['skin'] ?? null;
     if (!$file || ($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
@@ -140,33 +155,57 @@ function handle_skin_upload(): void
     if (!move_uploaded_file($file['tmp_name'], $dest)) {
         json_out(['ok' => false, 'error' => 'Could not save the file. Check folder permissions.'], 500);
     }
+
+    // Make sure the player has a local record so the skin shows on the profile.
+    $all = accounts();
+    if (!isset($all[$name])) {
+        $all[$name] = default_account($name);
+        save_accounts($all);
+    }
+
     json_out(['ok' => true, 'url' => skin_url($name), 'size' => $w . 'x' . $h]);
 }
 
 // ---- Routes ----
-$uri = parse_url((string)($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH) ?: '/';
-if ($base !== '' && strpos($uri, $base) === 0) {
-    $uri = substr($uri, strlen($base));
+$route = strtolower(trim((string)($_GET['p'] ?? '')));
+$name = (string)($_GET['name'] ?? '');
+
+// Pretty paths like /u/name still work when the web server rewrites to index.php.
+if ($route === '') {
+    $uri = parse_url((string)($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH) ?: '/';
+    $script = (string)($_SERVER['SCRIPT_NAME'] ?? '');
+    if ($script !== '' && strpos($uri, $script) === 0) {
+        $uri = substr($uri, strlen($script));
+    }
+    $path = '/' . trim($uri, '/');
+    if (preg_match('#^/u/([A-Za-z0-9_]+)$#', $path, $m)) {
+        $route = 'u';
+        $name = $m[1];
+    } elseif ($path === '/search') {
+        $route = 'search';
+    } elseif ($path === '/api/skin') {
+        $route = 'api-skin';
+    }
 }
-$path = '/' . trim($uri, '/');
+
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 
-if ($path === '/api/skin' && $method === 'POST') {
+if ($route === 'api-skin' && $method === 'POST') {
     handle_skin_upload();
 }
-if ($path === '/create' && $method === 'POST') {
+if ($route === 'create' && $method === 'POST') {
     handle_create_account();
 }
-if ($path === '/') {
+if ($route === '' || $route === 'home') {
     page_home();
     exit;
 }
-if ($path === '/search') {
+if ($route === 'search') {
     page_search();
     exit;
 }
-if (preg_match('#^/u/([A-Za-z0-9_]+)$#', $path, $m)) {
-    page_profile($m[1]);
+if ($route === 'u' && $name !== '') {
+    page_profile($name);
     exit;
 }
 
