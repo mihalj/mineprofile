@@ -91,7 +91,7 @@
   var fileInput = document.getElementById('skin-file');
   var statusEl = document.getElementById('drop-status');
   var playerName = drop.getAttribute('data-name') || '';
-  var base = drop.getAttribute('data-base') || '';
+  var endpoint = drop.getAttribute('data-endpoint') || 'index.php?p=api-skin';
 
   function say(text, kind) {
     statusEl.textContent = text;
@@ -140,11 +140,19 @@
       data.append('name', playerName);
       data.append('skin', file);
       say('Uploading...');
-      fetch(base + '/api/skin', { method: 'POST', body: data })
+      fetch(endpoint, { method: 'POST', body: data })
         .then(function (res) {
-          return res.json().then(function (body) { return { ok: res.ok, body: body }; });
+          return res.text().then(function (text) {
+            var body = null;
+            try { body = JSON.parse(text); } catch (err) {}
+            return { ok: res.ok, body: body };
+          });
         })
         .then(function (result) {
+          if (!result.body) {
+            say('Upload failed. The server did not send JSON. Check folder permissions.', 'err');
+            return;
+          }
           if (!result.ok || !result.body.ok) {
             say(result.body.error || 'Upload failed.', 'err');
             return;
