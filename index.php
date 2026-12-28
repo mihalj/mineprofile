@@ -15,16 +15,34 @@ $GLOBALS['base'] = $base;
 function page_home(): void
 {
     $base = $GLOBALS['base'];
-    $q = trim((string)($_GET['q'] ?? ''));
     $all = accounts();
-    ksort($all);
-    if ($q !== '') {
-        $all = array_filter($all, static fn(array $a): bool => stripos((string)$a['name'], $q) !== false);
-    }
+    uasort($all, static fn(array $a, array $b): int => strcasecmp((string)$a['name'], (string)$b['name']));
     $error = trim((string)($_GET['err'] ?? ''));
-    $title = 'MineProfile - Minecraft player names and skins';
+    $title = 'MineMC - Minecraft names and skins';
     include __DIR__ . '/views/header.php';
     include __DIR__ . '/views/home.php';
+    include __DIR__ . '/views/footer.php';
+}
+
+function page_search(): void
+{
+    $base = $GLOBALS['base'];
+    $q = trim((string)($_GET['q'] ?? ''));
+    if ($q !== '' && valid_name($q) && find_account($q)) {
+        header('Location: ' . $base . '/u/' . rawurlencode($q));
+        exit;
+    }
+    $results = [];
+    if ($q !== '') {
+        foreach (accounts() as $key => $a) {
+            if (stripos((string)$a['name'], $q) !== false) {
+                $results[$key] = $a;
+            }
+        }
+    }
+    $title = ($q !== '' ? $q . ' - ' : '') . 'Search - MineMC';
+    include __DIR__ . '/views/header.php';
+    include __DIR__ . '/views/search.php';
     include __DIR__ . '/views/footer.php';
 }
 
@@ -39,7 +57,7 @@ function page_profile(string $raw): void
         return;
     }
     $skin = skin_url($name);
-    $title = $acc['name'] . ' - MineProfile';
+    $title = $acc['name'] . ' | Minecraft Profile | MineMC';
     include __DIR__ . '/views/header.php';
     include __DIR__ . '/views/profile.php';
     include __DIR__ . '/views/footer.php';
@@ -48,7 +66,7 @@ function page_profile(string $raw): void
 function page_not_found(string $missing = ''): void
 {
     $base = $GLOBALS['base'];
-    $title = 'Player not found - MineProfile';
+    $title = 'Not found - MineMC';
     include __DIR__ . '/views/header.php';
     include __DIR__ . '/views/404.php';
     include __DIR__ . '/views/footer.php';
@@ -141,6 +159,10 @@ if ($path === '/create' && $method === 'POST') {
 }
 if ($path === '/') {
     page_home();
+    exit;
+}
+if ($path === '/search') {
+    page_search();
     exit;
 }
 if (preg_match('#^/u/([A-Za-z0-9_]+)$#', $path, $m)) {
