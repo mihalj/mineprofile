@@ -1,93 +1,89 @@
 (function () {
   'use strict';
 
-  // Each part: source rect in the skin PNG, then where it goes on the preview.
-  var FRONT_SRC = {
-    armR: [44, 20, 4, 12], armL: [36, 52, 4, 12],
-    legR: [4, 20, 4, 12], legL: [20, 52, 4, 12],
-    body: [20, 20, 8, 12], head: [8, 8, 8, 8]
-  };
-  var BACK_SRC = {
-    armL: [44, 52, 4, 12], armR: [52, 20, 4, 12],
-    legL: [28, 52, 4, 12], legR: [12, 20, 4, 12],
-    body: [32, 20, 8, 12], head: [24, 8, 8, 8]
-  };
-  var FRONT_DST = {
-    armR: [0, 8, 4, 12], armL: [12, 8, 4, 12],
-    legR: [4, 20, 4, 12], legL: [8, 20, 4, 12],
-    body: [4, 8, 8, 12], head: [4, 0, 8, 8]
-  };
-  var BACK_DST = {
-    armL: [0, 8, 4, 12], armR: [12, 8, 4, 12],
-    legL: [4, 20, 4, 12], legR: [8, 20, 4, 12],
-    body: [4, 8, 8, 12], head: [4, 0, 8, 8]
-  };
-  var DEFAULT_COLORS = {
-    head: '#c99a6b', body: '#00a8a8',
-    armR: '#c99a6b', armL: '#c99a6b',
-    legR: '#3b3b8c', legL: '#3b3b8c'
-  };
-  var ORDER = ['armR', 'armL', 'legR', 'legL', 'body', 'head'];
-  var UNIT = 8;
+  // ---- 3D skin viewer: slow spin, drag to turn ----
+  var viewer = document.getElementById('viewer');
+  var model = document.getElementById('model');
 
-  var canvas = document.getElementById('skin-front');
-  var side = 'front';
-  var skin = null;
+  if (viewer && model) {
+    var angle = -25;
+    var auto = true;
+    var paused = false;
+    var dragging = false;
+    var startX = 0;
+    var startAngle = 0;
+    var last = 0;
 
-  function draw() {
-    if (!canvas) return;
-    var ctx = canvas.getContext('2d');
-    ctx.imageSmoothingEnabled = false;
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    var src = side === 'back' ? BACK_SRC : FRONT_SRC;
-    var dst = side === 'back' ? BACK_DST : FRONT_DST;
-
-    ORDER.forEach(function (key) {
-      var s = src[key];
-      var d = dst[key];
-      if (skin) {
-        ctx.drawImage(skin, s[0], s[1], s[2], s[3], d[0] * UNIT, d[1] * UNIT, d[2] * UNIT, d[3] * UNIT);
-      } else {
-        ctx.fillStyle = DEFAULT_COLORS[key];
-        ctx.fillRect(d[0] * UNIT, d[1] * UNIT, d[2] * UNIT, d[3] * UNIT);
-      }
-    });
-
-    // Hat layer of 64x64 skins, drawn over the head.
-    if (skin && skin.naturalHeight === 64) {
-      var hx = side === 'back' ? 56 : 40;
-      ctx.drawImage(skin, hx, 8, 8, 8, 4 * UNIT, 0, 8 * UNIT, 8 * UNIT);
+    function apply() {
+      model.style.transform = 'rotateY(' + angle + 'deg)';
     }
-  }
+    apply();
 
-  function loadSkin() {
-    if (!canvas) return;
-    var url = canvas.getAttribute('data-skin') || '';
-    if (!url) {
-      skin = null;
-      draw();
-      return;
-    }
-    var im = new Image();
-    im.onload = function () { skin = im; draw(); };
-    im.onerror = function () { skin = null; draw(); };
-    im.src = url;
-  }
-
-  if (canvas) {
-    canvas.width = 16 * UNIT;
-    canvas.height = 32 * UNIT;
-    loadSkin();
-
-    var flip = document.getElementById('flip-btn');
-    if (flip) {
-      flip.addEventListener('click', function () {
-        side = side === 'front' ? 'back' : 'front';
-        flip.textContent = side === 'front' ? 'Flip back' : 'Flip front';
-        draw();
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!reduce) {
+      window.requestAnimationFrame(function step(t) {
+        if (!last) last = t;
+        var dt = Math.min(64, t - last) / 1000;
+        last = t;
+        if (auto && !dragging && !paused) {
+          angle += dt * 16;
+          apply();
+        }
+        window.requestAnimationFrame(step);
       });
     }
+
+    viewer.addEventListener('pointerdown', function (e) {
+      dragging = true;
+      auto = false;
+      startX = e.clientX;
+      startAngle = angle;
+      if (viewer.setPointerCapture) {
+        try { viewer.setPointerCapture(e.pointerId); } catch (err) {}
+      }
+    });
+    viewer.addEventListener('pointermove', function (e) {
+      if (!dragging) return;
+      angle = startAngle + (e.clientX - startX) * 0.7;
+      apply();
+    });
+    ['pointerup', 'pointercancel'].forEach(function (name) {
+      viewer.addEventListener(name, function () { dragging = false; });
+    });
+    viewer.addEventListener('mouseenter', function () { paused = true; });
+    viewer.addEventListener('mouseleave', function () { paused = false; });
   }
+
+  // ---- Copy buttons ----
+  function copyText(text, done) {
+    function fallback() {
+      var area = document.createElement('textarea');
+      area.value = text;
+      area.style.position = 'fixed';
+      area.style.opacity = '0';
+      document.body.appendChild(area);
+      area.select();
+      try { document.execCommand('copy'); done(); } catch (err) {}
+      document.body.removeChild(area);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, fallback);
+    } else {
+      fallback();
+    }
+  }
+
+  var copyButtons = document.querySelectorAll('.copy');
+  Array.prototype.forEach.call(copyButtons, function (btn) {
+    btn.addEventListener('click', function () {
+      var text = btn.getAttribute('data-copy') || '';
+      var old = btn.textContent;
+      copyText(text, function () {
+        btn.textContent = 'Copied';
+        window.setTimeout(function () { btn.textContent = old; }, 1200);
+      });
+    });
+  });
 
   // ---- Drag and drop skin upload ----
   var drop = document.getElementById('skin-drop');
@@ -100,6 +96,24 @@
   function say(text, kind) {
     statusEl.textContent = text;
     statusEl.className = 'drop-status ' + (kind || '');
+  }
+
+  function showSkin(url) {
+    var faces = document.querySelectorAll('#model .face');
+    Array.prototype.forEach.call(faces, function (face) {
+      face.style.backgroundImage = 'url("' + url + '")';
+    });
+    if (model) model.classList.remove('no-skin');
+    var actions = document.getElementById('viewer-actions');
+    if (actions) {
+      actions.innerHTML = '';
+      var link = document.createElement('a');
+      link.className = 'btn';
+      link.href = url;
+      link.setAttribute('download', playerName + '.png');
+      link.textContent = 'Download Skin';
+      actions.appendChild(link);
+    }
   }
 
   function upload(file) {
@@ -116,7 +130,6 @@
     say('Checking the skin...');
     var test = new Image();
     var objectUrl = URL.createObjectURL(file);
-
     test.onload = function () {
       URL.revokeObjectURL(objectUrl);
       if (test.naturalWidth !== 64 || (test.naturalHeight !== 64 && test.naturalHeight !== 32)) {
@@ -136,10 +149,7 @@
             say(result.body.error || 'Upload failed.', 'err');
             return;
           }
-          if (canvas) {
-            canvas.setAttribute('data-skin', result.body.url);
-            loadSkin();
-          }
+          showSkin(result.body.url);
           say('Skin saved (' + result.body.size + ').', 'ok');
         })
         .catch(function () {
